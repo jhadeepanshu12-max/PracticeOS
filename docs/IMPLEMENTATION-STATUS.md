@@ -1,22 +1,20 @@
-# PracticeOS implementation status
+# PracticeOS implementation status — consolidated workflow update
 
-## Included in this package
-- Next.js application shell with persistent desktop navigation and responsive mobile drawer.
-- Color refresh across navigation, metric cards, forms, tables and workspace panels.
-- Client directory connected to PostgreSQL through Prisma.
-- Client creation with encrypted PAN/TAN/CIN fields and masked PAN responses.
-- Firm-scoped PAN HMAC lookup and duplicate checks; GSTIN duplicate checks.
-- Zod validation for PAN, GSTIN, TAN and client fields.
-- Prisma schema correction: firm-level GSTIN is not globally unique; client GSTIN/PAN uniqueness remains scoped to firm.
-- Vitest API suite includes duplicate PAN/GSTIN, invalid input, database errors and listing cases.
+## Implemented in this update
+- Compliance due-date rules: create, list, activate/pause, and CSV export.
+- Tasks and filings: create, list, change status, and CSV export.
+- Document requests: create, list, update status (Requested / Received / Verified), and CSV export.
+- Reminder drafts: create and list firm-scoped reminder logs, with CSV export. This does not send email or WhatsApp messages.
+- Settings: firm profile read/update; partner-only team member creation and activation/deactivation; audit activity display.
+- API routes enforce the authenticated user's firm boundary and validate submitted data.
 
-## Not production-ready yet
-This is a polished development/release-candidate package, not a complete production deployment. The following workflows remain incomplete or preview-only:
-- Authentication/session enforcement and server-side role/tenant authorization on every page and API.
-- Client update/archive/delete and staff assignment.
-- Database-backed dashboard, tasks, calendar, document collection, reminders, billing, workload, reports and settings.
-- Secure file upload, encryption at rest, public share token lifecycle and revocation.
-- SMTP/email delivery, reminder logs and scheduled jobs.
-- Full audit logging, operational monitoring, backup/restore and browser/integration testing against PostgreSQL.
+## Existing limitations — do not treat as implemented
+- A due-date rule is stored as a reusable rule; this update does not generate statutory task instances automatically.
+- Document requests do not yet issue client upload links or store uploaded files.
+- Reminder records are drafts/logs only. SMTP, WhatsApp provider delivery, scheduling, and delivery receipts are not implemented.
+- Letterhead/document branding, billing preferences, and licence management do not have persistent workflows in the current schema.
+- Team member creation uses a partner-created temporary password; no invitation email or forced password-reset flow is included.
+- Other modules such as billing, reports, and workload retain their existing implementation status.
 
-Do not expose this package publicly or enter real client data until the security and workflow items above are completed and verified.
+## Deployment
+No Prisma schema changes are included in this update. Existing Neon schema can be retained. Run the checks locally, commit, and push to the connected GitHub `main` branch. Vercel should build from that commit.

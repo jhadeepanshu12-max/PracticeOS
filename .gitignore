@@ -1,9 +1,11 @@
-﻿.env
-.env.*
-!.env.example
 node_modules/
 .next/
-.vercel/
-*.log
-
+.pgdata/
+uploads/
+test-results/
+playwright-report/
 tsconfig.tsbuildinfo
+.env
+.env.*
+!.env.docker.example
+demo-licence.txt

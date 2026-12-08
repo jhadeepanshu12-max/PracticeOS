@@ -9,7 +9,7 @@ import { ArrowDown, ArrowUpRight, CalendarClock, Check, ChevronDown, Download, F
 export type Column = { key: string; label: string; type?: "status" | "money" | "date" | "person" | "tag" };
 export type Row = Record<string, string>;
 export function PageHeader({eyebrow,title,description,action="Create new",onAction}:{eyebrow:string;title:string;description:string;action?:string;onAction?:()=>void}) {
- return <div className="page-heading"><div><div className="eyebrow"><span/>{eyebrow}</div><h1>{title}</h1><p>{description}</p></div><div className="heading-actions"><button className="button button-secondary" onClick={()=>alert("Export will be enabled with the connected database workflow.")}><Download size={16}/> Export</button><button className="button button-primary" onClick={onAction ?? (()=>alert("The create form will be connected to the database in the next milestone."))}><Plus size={17}/>{action}</button></div></div>
+ return <div className="page-heading"><div><div className="eyebrow"><span/>{eyebrow}</div><h1>{title}</h1><p>{description}</p></div><div className="heading-actions"><button className="button button-primary" onClick={onAction ?? (()=>window.scrollTo({top:0,behavior:"smooth"}))}><Plus size={17}/>{action}</button></div></div>
 }
 const metricIcons: Record<string, React.ComponentType<{ size?: number }>> = {
   Users, UserPlus, BriefcaseBusiness, CalendarDays, Clock3, AlertTriangle, CheckCircle2, FileCheck2,
