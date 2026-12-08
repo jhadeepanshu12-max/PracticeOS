@@ -1,0 +1,2 @@
+export function ageingDays(dueDate:Date, asOf=new Date()) { const a=Date.UTC(asOf.getFullYear(),asOf.getMonth(),asOf.getDate()); const d=Date.UTC(dueDate.getFullYear(),dueDate.getMonth(),dueDate.getDate()); return Math.max(0,Math.floor((a-d)/86400000)); }
+export function ageingBucket(days:number) { if(days<=0)return "current"; if(days<=30)return "1-30"; if(days<=60)return "31-60"; if(days<=90)return "61-90"; return "90+"; }

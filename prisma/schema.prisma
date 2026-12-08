@@ -1,0 +1,275 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PARTNER
+  MANAGER
+  STAFF
+  ACCOUNTS
+}
+
+enum ClientType {
+  INDIVIDUAL
+  HUF
+  FIRM
+  LLP
+  COMPANY
+  TRUST
+}
+
+enum ServiceType {
+  GST_RETURNS
+  TDS
+  ITR
+  AUDIT
+  ROC
+  ACCOUNTING
+}
+
+enum TaskStatus {
+  NOT_STARTED
+  WAITING_ON_CLIENT
+  IN_PROGRESS
+  REVIEW
+  FILED
+}
+
+enum Frequency {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum DocumentStatus {
+  REQUESTED
+  RECEIVED
+  VERIFIED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PART_PAID
+  PAID
+  OVERDUE
+  VOID
+}
+
+model Firm {
+  id        String   @id @default(cuid())
+  name      String
+  address   String?
+  state     String
+  gstin     String?
+  phone     String?
+  email     String?
+  createdAt DateTime @default(now())
+
+  users    User[]
+  clients  Client[]
+  dueRules DueDateRule[]
+  tasks    Task[]
+  invoices Invoice[]
+
+}
+
+model User {
+  id             String  @id @default(cuid())
+  firmId         String
+  firm           Firm    @relation(fields: [firmId], references: [id])
+  name           String
+  email          String  @unique
+  passwordHash   String
+  role           Role
+  sessionVersion Int     @default(0)
+  active         Boolean @default(true)
+
+  assignedClients Client[] @relation("ClientStaff")
+  assignedTasks   Task[]
+
+  createdAt DateTime @default(now())
+
+  @@index([firmId, role])
+}
+
+model Client {
+  id              String     @id @default(cuid())
+  firmId          String
+  firm            Firm       @relation(fields: [firmId], references: [id])
+  name            String
+  type            ClientType
+  panEnc          String?
+  panHash         String?
+  gstin           String?
+  tanEnc          String?
+  cinEnc          String?
+  phone           String?
+  email           String?
+  notesEnc        String?
+  assignedStaffId String?
+
+  assignedStaff User? @relation("ClientStaff", fields: [assignedStaffId], references: [id])
+
+  services  ClientService[]
+  tasks     Task[]
+  documents DocumentRequest[]
+  invoices  Invoice[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([firmId, panHash])
+  @@unique([firmId, gstin])
+  @@index([firmId, name])
+  @@index([assignedStaffId])
+}
+
+model ClientService {
+  id        String      @id @default(cuid())
+  clientId  String
+  client    Client      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  service   ServiceType
+  feePaisa  Int
+  frequency Frequency
+  active    Boolean     @default(true)
+
+  @@unique([clientId, service])
+}
+
+model DueDateRule {
+  id            String      @id @default(cuid())
+  firmId        String
+  firm          Firm        @relation(fields: [firmId], references: [id])
+  service       ServiceType
+  formName      String
+  frequency     Frequency
+  periodMonth   Int?
+  periodQuarter Int?
+  dueMonth      Int
+  dueDay        Int
+  financialYear String
+  notes         String?
+  active        Boolean     @default(true)
+
+  @@index([firmId, financialYear, service])
+}
+
+model Task {
+  id           String      @id @default(cuid())
+  firmId       String
+  firm         Firm        @relation(fields: [firmId], references: [id])
+  clientId     String
+  client       Client      @relation(fields: [clientId], references: [id])
+  title        String
+  periodLabel  String
+  service      ServiceType
+  dueDate      DateTime
+  status       TaskStatus  @default(NOT_STARTED)
+  assignedToId String?
+  assignedTo   User?       @relation(fields: [assignedToId], references: [id])
+  checklist    Json?
+  arn          String?
+  filedAt      DateTime?
+  minutesSpent Int         @default(0)
+  reviewedById String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([firmId, dueDate, status])
+  @@index([assignedToId, dueDate])
+}
+
+model DocumentRequest {
+  id        String           @id @default(cuid())
+  clientId  String
+  client    Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  title     String
+  status    DocumentStatus   @default(REQUESTED)
+  dueDate   DateTime?
+  uploads   DocumentUpload[]
+  createdAt DateTime         @default(now())
+}
+
+model DocumentUpload {
+  id           String          @id @default(cuid())
+  requestId    String
+  request      DocumentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  storageKey   String
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  createdAt    DateTime        @default(now())
+}
+
+model ShareToken {
+  id             String    @id @default(cuid())
+  tokenHash      String    @unique
+  clientId       String
+  requestGroupId String?
+  expiresAt      DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+}
+
+model ReminderLog {
+  id       String   @id @default(cuid())
+  clientId String
+  channel  String
+  message  String
+  sentAt   DateTime @default(now())
+  sentById String?
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  firmId        String
+  firm          Firm          @relation(fields: [firmId], references: [id])
+  clientId      String
+  client        Client        @relation(fields: [clientId], references: [id])
+  number        String        @unique
+  issueDate     DateTime
+  dueDate       DateTime
+  subtotalPaisa Int
+  cgstPaisa     Int           @default(0)
+  sgstPaisa     Int           @default(0)
+  igstPaisa     Int           @default(0)
+  roundOffPaisa Int           @default(0)
+  totalPaisa    Int
+  paidPaisa     Int           @default(0)
+  status        InvoiceStatus @default(DRAFT)
+  lines         Json
+  receipts      Receipt[]
+  createdAt     DateTime      @default(now())
+
+  @@index([firmId, dueDate, status])
+}
+
+model Receipt {
+  id          String   @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id])
+  number      String   @unique
+  amountPaisa Int
+  receivedAt  DateTime @default(now())
+  mode        String?
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  firmId    String
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  ip        String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([firmId, createdAt])
+}
